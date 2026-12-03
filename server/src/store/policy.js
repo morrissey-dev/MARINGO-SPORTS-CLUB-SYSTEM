@@ -3,13 +3,19 @@ import { centsToMoney,moneyToCents } from '../payments/policy.js';
 const bad=(code,message)=>new InputError(code,message);
 export function positiveId(value, field='id') { const id=parseId(value); if(!id)throw bad('INVALID_ID',`Choose a valid ${field}.`);return id; }
 export function quantity(value, max=10000){if(!Number.isInteger(value)||value<1||value>max)throw bad('INVALID_QUANTITY',`Quantity must be an integer between 1 and ${max}.`);return value;}
+export function productPrice(value){
+  if(typeof value!=='string'||!/^(0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(value))
+    throw bad('INVALID_AMOUNT','Enter a positive price using digits and up to two decimal places, without a currency symbol or separators.');
+  const normalized=value.includes('.')?value.padEnd(value.indexOf('.')+3,'0'):`${value}.00`;
+  return centsToMoney(moneyToCents(normalized));
+}
 export function validateItem(body){
   if(!body || typeof body!=='object'||Array.isArray(body))throw bad('INVALID_ITEM','Item details required.');
   const sku=typeof body.sku==='string'?body.sku.trim().toUpperCase():'';
   const name=typeof body.name==='string'?body.name.trim():'';
   const variant=typeof body.variant==='string'&&body.variant.trim()?body.variant.trim():null;
   if(!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(sku) || name.length<2 || name.length>120 || (variant&&variant.length>100))throw bad('INVALID_ITEM','Use SKU (3–40 letters/digits/-/_), name (2–120), optional variant (≤100).');
-  const unitPrice=centsToMoney(moneyToCents(body.unitPrice));
+  const unitPrice=productPrice(body.unitPrice);
   const maxStockLevel=quantity(body.maxStockLevel,1000000);
   if(name.toLowerCase()==='sports shoes' && (moneyToCents(unitPrice)<100000 || moneyToCents(unitPrice)>400000 || !variant))
     throw bad('INVALID_SHOE_VARIANT','Sports shoes require a variant and a unit price between KSh 1,000.00 and 4,000.00.');

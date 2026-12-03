@@ -133,3 +133,9 @@
 .group-preview th,.group-preview td {padding:.55rem;text-align:left;border-bottom:1px solid #d8dee6;}
 .csv-header{display:block;overflow-wrap:anywhere;white-space:normal;padding:.7rem;}
 .confirm-batch {display:flex;align-items:center;gap:.5rem;margin:1rem 0;}
+.sidebar{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;}
+.group-csv-input{display:block;width:100%;min-height:12rem;margin-top:.5rem;padding:.85rem;border:1px solid #91a6ae;border-radius:8px;background:#fff;color:#17343d;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;}
+.registration>label[for="group-csv-input"]{display:block;margin-top:1rem;font-weight:700;font-size:13px;}
+.group-csv-input+.secondary-button{display:block;margin-top:.75rem;}
+.content footer{text-align:center;}
+@media(max-width:680px){.sidebar{position:static;align-self:stretch;height:auto;overflow:visible;}}

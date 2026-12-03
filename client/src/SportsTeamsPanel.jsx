@@ -62,7 +62,8 @@ export default function SportsTeamsPanel({staff,sports,onPatronAssigned}) {
     {canAssign&&<form onSubmit={e=>change(e,`/sports/${sportId}/patron-assignments`,{patronUserId},()=>onPatronAssigned?.())} className="team-form">
       <h3>Assign a sport patron</h3>
       <div className="team-row"><label>Sport<select required value={sportId} onChange={e=>setSportId(e.target.value)}><option value="">Choose sport</option>{sports.map(s=><option key={s.id} value={s.id}>{s.name}{s.patronName?` — ${s.patronName}`:''}</option>)}</select></label>
-      <label>Staff patron<select required value={patronUserId} onChange={e=>setPatronUserId(e.target.value)}><option value="">Choose patron</option>{candidates.map(p=><option value={p.id} key={p.id}>{p.fullName}</option>)}</select></label></div>
+      <label>Staff patron<select required value={patronUserId} onChange={e=>setPatronUserId(e.target.value)} disabled={loading||!candidates.length}><option value="">{loading?'Loading eligible patrons…':candidates.length?'Choose patron':'No active staff with the Patron role'}</option>{candidates.map(p=><option value={p.id} key={p.id}>{p.fullName}</option>)}</select></label></div>
+      {!loading&&!candidates.length&&!error&&<p className="helper">No eligible active Patron accounts are available. Ask an administrator to assign the Patron role to an active staff account.</p>}
       <button disabled={busy||!sportId||!patronUserId}>Assign patron</button>
     </form>}
     {canManage&&<form className="team-form" onSubmit={e=>change(e,'/teams',{sportId:teamSportId,name:teamName},()=>setTeamName(''))}>

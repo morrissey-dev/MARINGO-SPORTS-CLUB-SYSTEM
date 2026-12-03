@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { InputError } from '../members/validation.js';
 import { centsToMoney,moneyToCents } from '../payments/policy.js';
 import { stableJson,idempotencyKey } from '../members/registration.js';
-import { positiveId,quantity,validateItem,validateReceipt,validateSale,validateBuyer,calculateSale,lowStock,validateTender,validateVerificationEvidence } from './policy.js';
+import { positiveId,quantity,productPrice,validateItem,validateReceipt,validateSale,validateBuyer,calculateSale,lowStock,validateTender,validateVerificationEvidence } from './policy.js';
 
 const fail=(code,message)=>new InputError(code,message);
 const sha=v=>createHash('sha256').update(v).digest('hex');
@@ -53,7 +53,7 @@ export async function createItem(pool,{actorId,body}){
 export async function updateItem(pool,{actorId,itemId,body}){
   const id=positiveId(itemId,'item');
   if(!body||typeof body!=='object'||Array.isArray(body))throw fail('INVALID_ITEM','Item details required.');
-  const price=body.unitPrice===undefined?null:centsToMoney(moneyToCents(body.unitPrice));
+  const price=body.unitPrice===undefined?null:productPrice(body.unitPrice);
   const maximum=body.maxStockLevel===undefined?null:quantity(body.maxStockLevel,1000000);
   if(price===null && maximum===null && body.active===undefined)throw fail('INVALID_ITEM','Specify a price, stock benchmark or active status.');
   if(body.active!==undefined && typeof body.active!=='boolean')throw fail('INVALID_ITEM','Active must be true or false.');

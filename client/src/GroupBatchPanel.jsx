@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {GROUP_HEADERS,prepareGroupCsv,GROUP_LIMIT} from './groupCsv.js';
 
-export default function GroupBatchPanel({staff,sports,organizations,onCreated}) {
+export default function GroupBatchPanel({staff,sports,organizations,organizationState='ready',onCreated}) {
  const [organizationId,setOrganizationId]=useState('');
  const [csv,setCsv]=useState('');
  const [members,setMembers]=useState([]);
@@ -40,18 +40,18 @@ export default function GroupBatchPanel({staff,sports,organizations,onCreated}) 
      <p>Register up to {GROUP_LIMIT} people from one school, college or religious organization together. The entire batch posts or none of it does. Every applicant receives a separate outstanding KSh 500 membership charge.</p>
    </div>
    <label>Registered organization
-     <select value={organizationId} onChange={e=>{setOrganizationId(e.target.value);resetPending();}} disabled={busy}>
-       <option value="">Select organization</option>
+     <select value={organizationId} onChange={e=>{setOrganizationId(e.target.value);resetPending();}} disabled={busy||organizationState==='loading'||organizations.length===0}>
+       <option value="">{organizationState==='loading'?'Loading organizations…':organizationState==='error'?'Could not load organizations':organizations.length?'Select organization':'No organizations registered'}</option>
        {organizations.map(o=><option key={o.id} value={o.id}>{o.name} ({o.type})</option>)}
      </select>
    </label>
-   <p className="helper">Create the organization using the individual registration section if it is not yet listed.</p>
+   <p className="helper">{organizationState==='error'?'Refresh the page or contact an administrator to load registered organizations.':organizations.length?'Choose the registered organization for this group.':'Add the first organization in the member registration section before starting a group batch.'}</p>
    <details><summary>Required CSV columns and sports format</summary>
      <p className="helper">The first row must contain these headings in order. In the sports column, use sports names separated by a vertical bar, in priority order (e.g., Football|Chess). Surround the field with double quotes if it contains a comma. Leave guardian fields blank for adults; fill all three for minors.</p>
      <code className="csv-header">{GROUP_HEADERS.join(',')}</code>
    </details>
    <label htmlFor="group-csv-input">Paste CSV rows (temporary; not saved to this device)</label>
-   <textarea id="group-csv-input" rows={6} value={csv} maxLength={50000} disabled={busy}
+   <textarea className="group-csv-input" id="group-csv-input" rows={8} value={csv} maxLength={50000} disabled={busy}
      placeholder={`${GROUP_HEADERS.join(',')}\n...`}
      onChange={e=>{setCsv(e.target.value);resetPending();}}/>
    <button type="button" className="secondary-button" disabled={busy||!csv.trim()} onClick={preview}>Validate and preview group</button>

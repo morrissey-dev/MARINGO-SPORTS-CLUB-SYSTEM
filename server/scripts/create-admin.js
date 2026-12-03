@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import { createInterface, emitKeypressEvents } from 'node:readline';
+import { emitKeypressEvents } from 'node:readline';
+import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { getPool } from '../src/db/pool.js';
 import { hashPassword } from '../src/auth/crypto.js';

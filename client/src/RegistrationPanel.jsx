@@ -19,7 +19,7 @@ const fetchJson=async(path,opts={})=>{
   }
   return json;
 };
-export default function RegistrationPanel({staff,sports,organizations,onOrganizationAdded,onCreated}) {
+export default function RegistrationPanel({staff,sports,organizations,organizationState='ready',onOrganizationAdded,onCreated}) {
   const [form,setForm]=useState(empty);
   const [organization,setOrganization]=useState({name:'',type:'school'});
   const [showOrg,setShowOrg]=useState(false);
@@ -88,8 +88,9 @@ export default function RegistrationPanel({staff,sports,organizations,onOrganiza
             <select value={form.registrationType} onChange={e=>update('registrationType',e.target.value)}><option value="individual">Individual — KSh 1,000</option><option value="group">Group member — KSh 500</option></select>
           </label>
           {form.registrationType==='group'&& <label>Organization
-            <select value={form.organizationId} onChange={e=>update('organizationId',e.target.value)} required><option value="">Select organization</option>{organizations.map(o=><option key={o.id} value={o.id}>{o.name} ({o.type})</option>)}</select>
+            <select value={form.organizationId} onChange={e=>update('organizationId',e.target.value)} required disabled={organizationState!=='ready'&&organizations.length===0}><option value="">{organizationState==='loading'?'Loading organizations…':organizations.length?'Select organization':'No organizations yet'}</option>{organizations.map(o=><option key={o.id} value={o.id}>{o.name} ({o.type})</option>)}</select>
           </label>}</div>
+          {form.registrationType==='group'&&organizations.length===0&&organizationState==='ready'&&<p className="helper">No organizations are registered yet. Add one below to continue.</p>}
           {form.registrationType==='group'&&<button type="button" className="secondary-button" onClick={()=>setShowOrg(v=>!v)}>{showOrg?'Close organization form':'+ Add school, college or religious organization'}</button>}
           <p className="helper">Membership fee to be billed: KSh {fee}. No payment is collected by this form.</p>
         </fieldset>

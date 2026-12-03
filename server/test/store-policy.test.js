@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateItem,validateReceipt,validateSale,calculateSale,lowStock,validateTender,validateVerificationEvidence} from '../src/store/policy.js';
+import {productPrice,validateItem,validateReceipt,validateSale,calculateSale,lowStock,validateTender,validateVerificationEvidence} from '../src/store/policy.js';
+
+test('product prices accept whole KSh and up to two decimal places',()=>{
+  assert.equal(productPrice('2000'),'2000.00');
+  assert.equal(productPrice('2000.5'),'2000.50');
+  assert.equal(productPrice('2000.55'),'2000.55');
+  for(const value of ['0','-1','1.234','KSh 100','1,000','10000000000'])
+    assert.throws(()=>productPrice(value),{code:'INVALID_AMOUNT'});
+});
 
 test('store discount applies only strictly above KSh 10,000',()=>{
   assert.deepEqual(calculateSale([{unitPrice:'2000.00',qty:5}]),{subtotal:'10000.00',discount:'0.00',total:'10000.00'});

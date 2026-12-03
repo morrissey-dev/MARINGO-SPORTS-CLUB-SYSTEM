@@ -84,7 +84,7 @@ export default function StorePanel({staff}){
         <label>SKU<input required value={sku} onChange={e=>setSku(e.target.value)} placeholder="SHOES-42-A" /></label>
         <label>Product name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Sports shoes" /></label>
         <label>Variant<input value={variant} onChange={e=>setVariant(e.target.value)} placeholder="Size 42, model A" /></label>
-        <label>Unit price, KSh<input required inputMode="decimal" pattern="[0-9]+\.[0-9]{2}" value={price} onChange={e=>setPrice(e.target.value)} placeholder="2000.00" /></label>
+        <label>Unit price, KSh<input required type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" value={price} onChange={e=>setPrice(e.target.value)} placeholder="2000 or 2000.50" /></label>
         <label>Maximum stock benchmark<input required type="number" min="1" max="1000000" value={maximum} onChange={e=>setMaximum(e.target.value)} /></label>
       </div><button type="submit" disabled={busy}>Save product</button>
     </form>}
@@ -97,7 +97,7 @@ export default function StorePanel({staff}){
       <h3>Update current price or stock benchmark</h3>
       <div className="store-fields">
         <label>Product<select required value={editItem} onChange={e=>setEditItem(e.target.value)}><option value="">Choose product</option>{items.map(x=><option key={x.id} value={x.id}>{x.sku} ({fmt(x.unitPrice)}, max {x.maxStockLevel})</option>)}</select></label>
-        <label>New price, KSh (optional)<input value={newPrice} pattern="[0-9]+\.[0-9]{2}" onChange={e=>setNewPrice(e.target.value)} placeholder="1250.00" /></label>
+        <label>New price, KSh (optional)<input type="text" inputMode="decimal" value={newPrice} pattern="[0-9]+(\.[0-9]{1,2})?" onChange={e=>setNewPrice(e.target.value)} placeholder="1250 or 1250.50" /></label>
         <label>New maximum-stock benchmark (optional)<input type="number" min="1" max="1000000" value={newMax} onChange={e=>setNewMax(e.target.value)} /></label>
       </div><button disabled={busy} type="submit">Update product</button>
     </form>}
