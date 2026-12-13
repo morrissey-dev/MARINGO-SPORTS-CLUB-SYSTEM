@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useState } from 'react';
 import RefundsPanel from './RefundsPanel.jsx';
 const fmt=v=>`KSh ${Number(v||0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const dateFmt=v=>v?new Date(v).toLocaleDateString('en-KE',{day:'2-digit',month:'short',year:'numeric'}):'—';
 async function request(path,staff,options={}){
   const response=await fetch(`/api/v1${path}`,{credentials:'same-origin',...options,headers:{
     ...(options.body?{'Content-Type':'application/json','X-CSRF-Token':staff.csrfToken}:{}),...(options.headers||{})}});
@@ -12,6 +13,7 @@ export default function StorePanel({staff}){
   const canSell=staff.roles.some(r=>['STO','ADM'].includes(r));
   const canManage=staff.roles.some(r=>['ADM','MGT'].includes(r));
   const canReview=staff.roles.some(r=>['ADM','MGT','FIN'].includes(r));
+  const canRecordInventoryReview=canSell||canManage;
   const [items,setItems]=useState([]),[sales,setSales]=useState([]),[movements,setMovements]=useState([]),[returns,setReturns]=useState([]);
   const [error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const [sku,setSku]=useState(''),[name,setName]=useState(''),[variant,setVariant]=useState(''),[price,setPrice]=useState(''),[maximum,setMaximum]=useState(100);
@@ -23,10 +25,23 @@ export default function StorePanel({staff}){
   const [returnLineId,setReturnLineId]=useState(''),[returnQty,setReturnQty]=useState(1),[returnReason,setReturnReason]=useState('');
   const [returnReview,setReturnReview]=useState(null),[returnConditions,setReturnConditions]=useState({});
   const [returnKey,setReturnKey]=useState('');
+  const [planning,setPlanning]=useState([]);
+  const [policyItem,setPolicyItem]=useState('');
+  const [policyType,setPolicyType]=useState('continuous');
+  const [averageDailyUsage,setAverageDailyUsage]=useState('');
+  const [maximumDailyUsage,setMaximumDailyUsage]=useState('');
+  const [averageLeadTimeDays,setAverageLeadTimeDays]=useState('');
+  const [maximumLeadTimeDays,setMaximumLeadTimeDays]=useState('');
+  const [targetStockLevel,setTargetStockLevel]=useState('');
+  const [reviewIntervalDays,setReviewIntervalDays]=useState('7');
+  const [annualDemandUnits,setAnnualDemandUnits]=useState('');
+  const [orderingCostKsh,setOrderingCostKsh]=useState('');
+  const [annualHoldingCostPerUnitKsh,setAnnualHoldingCostPerUnitKsh]=useState('');
   const refresh=useCallback(async()=>{
-    const [all,history,ledger,returnHistory]=await Promise.all([
-      request('/store/items',staff),request('/sales',staff),request('/store/stock-movements',staff),request('/sales/returns',staff)]);
-    setItems(all);setSales(history);setMovements(ledger);setReturns(returnHistory);
+    const [all,history,ledger,returnHistory,inventoryPlanning]=await Promise.all([
+      request('/store/items',staff),request('/sales',staff),request('/store/stock-movements',staff),
+      request('/sales/returns',staff),request('/store/inventory-planning',staff)]);
+    setItems(all);setSales(history);setMovements(ledger);setReturns(returnHistory);setPlanning(inventoryPlanning);
   },[staff.id]);
   useEffect(()=>{let cancelled=false;refresh().catch(e=>{if(!cancelled)setError(e.message);});return ()=>{cancelled=true;};},[refresh]);
   async function act(operation){
@@ -59,20 +74,132 @@ export default function StorePanel({staff}){
     try{setReturnReview(await request(`/sales/returns/${returnId}`,staff));}
     catch(e){setError(e.message);}
   }
+  function choosePolicyItem(id){
+    setPolicyItem(id);
+    const policy=planning.find(row=>row.id===id)?.policy;
+    if(!policy){
+      setPolicyType('continuous');setAverageDailyUsage('');setMaximumDailyUsage('');
+      setAverageLeadTimeDays('');setMaximumLeadTimeDays('');setTargetStockLevel('');
+      setReviewIntervalDays('7');setAnnualDemandUnits('');setOrderingCostKsh('');
+      setAnnualHoldingCostPerUnitKsh('');return;
+    }
+    setPolicyType(policy.policyType);
+    setAverageDailyUsage(String(policy.averageDailyUsage));
+    setMaximumDailyUsage(String(policy.maximumDailyUsage));
+    setAverageLeadTimeDays(String(policy.averageLeadTimeDays));
+    setMaximumLeadTimeDays(String(policy.maximumLeadTimeDays));
+    setTargetStockLevel(policy.targetStockLevel===null?'':String(policy.targetStockLevel));
+    setReviewIntervalDays(policy.reviewIntervalDays===null?'7':String(policy.reviewIntervalDays));
+    setAnnualDemandUnits(policy.annualDemandUnits===null?'':String(policy.annualDemandUnits));
+    setOrderingCostKsh(policy.orderingCostKsh||'');
+    setAnnualHoldingCostPerUnitKsh(policy.annualHoldingCostPerUnitKsh||'');
+  }
   return <section className="store-panel" aria-label="Store and inventory">
     <h2>Club store and inventory</h2>
     <p className="helper">Stock receipts are recorded separately from sales. Inventory changes only when cash is received or a different authorized officer verifies a mobile payment.</p>
     {error&&<p role="alert" className="auth-error">{error}</p>}
     {message&&<p role="status" className="success-box">{message}</p>}
     <div className="store-section"><h3>Product catalogue and stock</h3>
-      <p className="helper">At or below 20% of the configured stock benchmark, an item needs attention. The initial benchmark is a placeholder, not a confirmed club target.</p>
+      <p className="helper">The catalogue benchmark remains a fallback alert. Product-specific reorder points and order quantities are calculated in the replenishment section below when a policy is configured.</p>
       <div className="table-scroll"><table><thead><tr><th>Product</th><th>Price</th><th>Available</th><th>Stock benchmark</th><th>Alert</th><th>Action</th></tr></thead><tbody>
-        {items.map(item=><tr key={item.id}>
-          <td><strong>{item.name}</strong>{item.variant&&<span> — {item.variant}</span>}<small className="payment-small">{item.sku}{!item.active?' (inactive)':''}</small></td>
-          <td>{fmt(item.unitPrice)}</td><td>{item.availableQty}</td><td>{item.maxStockLevel}</td>
-          <td>{item.reorder?<span className="store-alert">Low stock</span>:'OK'}</td>
-          <td>{canSell&&<button type="button" disabled={busy||!item.active} onClick={()=>addToCart(item)}>Add to sale</button>}</td></tr>)}
+        {items.map(item=>{
+          const plan=planning.find(row=>row.id===item.id);
+          const policyStatus=plan?.calculations?.status;
+          const alert=plan?.policy
+            ?policyStatus==='reorder_now'||policyStatus==='review_due'
+              ?<span className="store-alert">{policyStatus==='reorder_now'?'Reorder now':'Review due'}</span>
+              :policyStatus==='order_quantity_required'?'EOQ required':policyStatus==='below_target'?'Below target':'OK'
+            :item.reorder?<span className="store-alert">Legacy alert</span>:'No policy';
+          return <tr key={item.id}>
+            <td><strong>{item.name}</strong>{item.variant&&<span> — {item.variant}</span>}<small className="payment-small">{item.sku}{!item.active?' (inactive)':''}</small></td>
+            <td>{fmt(item.unitPrice)}</td><td>{item.availableQty}</td><td>{item.maxStockLevel}</td>
+            <td>{alert}</td>
+            <td>{canSell&&<button type="button" disabled={busy||!item.active} onClick={()=>addToCart(item)}>Add to sale</button>}</td>
+          </tr>;
+        })}
       </tbody></table></div>
+    </div>
+    <div className="store-section" aria-label="Inventory policy and replenishment">
+      <h3>Inventory policy and replenishment</h3>
+      <p className="helper">Configure demand rates and supplier lead times for each product. Safety stock B = max(0, Umax × Lmax − Uavg × Lavg); reorder point ROP = Uavg × Lavg + B. Periodic policies also define a target stock level and review interval. Calculations use available stock only; open purchase orders and reservations are not yet recorded.</p>
+      {canManage&&<form onSubmit={e=>{e.preventDefault();act(async()=>{
+        if(!policyItem)throw new Error('Choose a product before saving its inventory policy.');
+        const body={policyType,averageDailyUsage:Number(averageDailyUsage),maximumDailyUsage:Number(maximumDailyUsage),
+          averageLeadTimeDays:Number(averageLeadTimeDays),maximumLeadTimeDays:Number(maximumLeadTimeDays)};
+        if(policyType==='periodic'){
+          body.targetStockLevel=Number(targetStockLevel);body.reviewIntervalDays=Number(reviewIntervalDays);
+        }
+        const eoqValues=[annualDemandUnits,orderingCostKsh,annualHoldingCostPerUnitKsh];
+        if(policyType==='continuous'&&eoqValues.some(value=>value!=='')){
+          body.annualDemandUnits=annualDemandUnits===''?null:Number(annualDemandUnits);
+          body.orderingCostKsh=orderingCostKsh||null;
+          body.annualHoldingCostPerUnitKsh=annualHoldingCostPerUnitKsh||null;
+        }
+        const saved=await request(`/store/items/${policyItem}/inventory-policy`,staff,{
+          method:'PUT',body:JSON.stringify(body)
+        });
+        setMessage(`Inventory policy saved for ${saved.sku}.`);
+      });}}>
+        <h4>Configure product parameters</h4>
+        <div className="store-fields">
+          <label>Product<select required value={policyItem} onChange={e=>choosePolicyItem(e.target.value)}>
+            <option value="">Choose product</option>{items.filter(x=>x.active).map(x=><option key={x.id} value={x.id}>{x.sku} — {x.name}</option>)}
+          </select></label>
+          <label>Review method<select value={policyType} onChange={e=>setPolicyType(e.target.value)}>
+            <option value="continuous">Continuous review</option><option value="periodic">Periodic review</option>
+          </select></label>
+          <label>Average daily usage (units/calendar day)<input required type="number" min="0" max="1000000" step="0.0001" value={averageDailyUsage} onChange={e=>setAverageDailyUsage(e.target.value)} placeholder="e.g. 12" /></label>
+          <label>Maximum daily usage (units/calendar day)<input required type="number" min="0" max="1000000" step="0.0001" value={maximumDailyUsage} onChange={e=>setMaximumDailyUsage(e.target.value)} placeholder="e.g. 20" /></label>
+          <label>Average supplier lead time (calendar days)<input required type="number" min="0.01" max="3650" step="0.01" value={averageLeadTimeDays} onChange={e=>setAverageLeadTimeDays(e.target.value)} placeholder="e.g. 5" /></label>
+          <label>Maximum supplier lead time (calendar days)<input required type="number" min="0.01" max="3650" step="0.01" value={maximumLeadTimeDays} onChange={e=>setMaximumLeadTimeDays(e.target.value)} placeholder="e.g. 6" /></label>
+          {policyType==='periodic'&&<>
+            <label>Target stock level (units)<input required type="number" min="1" max="1000000" step="1" value={targetStockLevel} onChange={e=>setTargetStockLevel(e.target.value)} placeholder="e.g. 120" /></label>
+            <label>Review interval (days)<input required type="number" min="1" max="365" step="1" value={reviewIntervalDays} onChange={e=>setReviewIntervalDays(e.target.value)} /></label>
+          </>}
+        </div>
+        {policyType==='continuous'&&<>
+          <h4>Economic Order Quantity inputs (optional)</h4>
+          <p className="helper">EOQ = √(2DS/H), where D is annual demand, S is ordering cost per order and H is annual holding cost per unit. Enter all three values or leave all three blank.</p>
+          <div className="store-fields">
+            <label>Annual demand (units/year)<input type="number" min="1" max="1000000000" step="1" value={annualDemandUnits} onChange={e=>setAnnualDemandUnits(e.target.value)} placeholder="e.g. 5000" /></label>
+            <label>Ordering cost per order, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={orderingCostKsh} onChange={e=>setOrderingCostKsh(e.target.value)} placeholder="e.g. 10.00" /></label>
+            <label>Annual holding cost per unit (KSh/unit/year)<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={annualHoldingCostPerUnitKsh} onChange={e=>setAnnualHoldingCostPerUnitKsh(e.target.value)} placeholder="e.g. 5.00" /></label>
+          </div>
+        </>}
+        <button type="submit" disabled={busy||!policyItem}>Save inventory policy</button>
+      </form>}
+      <h4>Live replenishment recommendations</h4>
+      <div className="table-scroll"><table><thead><tr>
+        <th>Product</th><th>Method</th><th>Available</th><th>Safety stock</th><th>Reorder point</th>
+        <th>EOQ / target</th><th>Suggested quantity</th><th>Status</th><th>Review</th>
+      </tr></thead><tbody>
+        {planning.map(row=>{
+          const p=row.policy,c=row.calculations;
+          const method=p?(p.policyType==='continuous'?'Continuous':`Periodic · ${p.reviewIntervalDays}d`):'Not configured';
+          const batch=p?.policyType==='continuous'?(c.eoq?c.eoq.recommendedOrderQuantity:'EOQ inputs missing'):p?.targetStockLevel;
+          const suggestion=!p?'Configure policy':p.policyType==='periodic'
+            ?(c.reviewDue?`${c.recommendedOrderQuantity} units`:`At review: ${c.replenishmentQuantity} units`)
+            :c.status==='reorder_now'?`${c.recommendedOrderQuantity} units`
+            :c.status==='order_quantity_required'?'Add EOQ inputs':'No order required';
+          const status=!p?'Policy required':c.status==='reorder_now'?'Reorder now':
+            c.status==='order_quantity_required'?'EOQ required':c.status==='review_due'?'Review due':
+            c.status==='below_target'?'Below target':c.status==='on_target'?'On target':'Stock sufficient';
+          return <tr key={row.id}>
+            <td><strong>{row.name}</strong><small className="payment-small">{row.sku}</small></td>
+            <td>{method}</td><td>{row.availableQty}</td>
+            <td>{p?c.safetyStock:'—'}</td><td>{p?c.reorderLevel:'—'}</td>
+            <td>{batch??'—'}</td><td>{suggestion}</td><td>{status}</td>
+            <td>{canRecordInventoryReview&&p?.policyType==='periodic'&&c.reviewDue
+              ?<button type="button" disabled={busy} onClick={()=>act(async()=>{
+                const result=await post(`/store/items/${row.id}/inventory-policy/review`,{});
+                setMessage(`Periodic review recorded for ${row.sku}. Current target replenishment: ${result.calculations.replenishmentQuantity} units.`);
+              })}>Record review</button>
+              :p?.policyType==='periodic'?dateFmt(c.nextReviewAt):'—'}</td>
+          </tr>;
+        })}
+        {!planning.length&&<tr><td colSpan="9">No active inventory items are available.</td></tr>}
+      </tbody></table></div>
+      <p className="helper">Continuous review triggers at the calculated reorder point. If EOQ inputs are omitted, the system flags the threshold but does not invent a batch quantity. Periodic review quantities are calculated as the target stock level minus available stock. Recording a review does not create a purchase order.</p>
     </div>
     {canManage&&<form className="store-section" onSubmit={e=>{e.preventDefault();act(async()=>{
       const value=await post('/store/items',{sku,name,variant,unitPrice:price,maxStockLevel:Number(maximum)});

@@ -5,10 +5,11 @@ import { InputError } from '../members/validation.js';
 import { listItems,createItem,updateItem,receiveStock,createSale,checkoutSale,verifyMobileSale,cancelDraftSale,listSales,getSale } from './service.js';
 import {createStoreReturn,reviewStoreReturn,listStoreReturns,getStoreReturn} from './returns-service.js';
 import {requestStoreRefund,reviewStoreRefund,listStoreRefunds} from './refunds-service.js';
+import {listInventoryPlanning,saveInventoryPolicy,recordPeriodicInventoryReview} from '../inventory/planning-service.js';
 
 const statusFor=code=>{
-  if(['ITEM_NOT_FOUND','SALE_NOT_FOUND','INVENTORY_NOT_FOUND','RETURN_NOT_FOUND','REFUND_NOT_FOUND'].includes(code))return 404;
-  if(['SALE_LOCKED','SALE_NOT_PENDING','INSUFFICIENT_STOCK','IDEMPOTENCY_CONFLICT','STOCK_OVERFLOW','SEPARATION_OF_DUTIES','SALE_NOT_COMPLETED','RETURN_ALREADY_PENDING','RETURN_EXCEEDS_SOLD','RETURN_ALREADY_REVIEWED','REFUND_ALREADY_REQUESTED','REFUND_ALREADY_REVIEWED','REFUND_ENTITLEMENT_CHANGED','RETURN_NOT_ACCEPTED','REFUND_NOT_DUE','IDEMPOTENCY_CONFLICT'].includes(code))return 409;
+  if(['ITEM_NOT_FOUND','SALE_NOT_FOUND','INVENTORY_NOT_FOUND','RETURN_NOT_FOUND','REFUND_NOT_FOUND','INVENTORY_POLICY_NOT_FOUND'].includes(code))return 404;
+  if(['SALE_LOCKED','SALE_NOT_PENDING','INSUFFICIENT_STOCK','IDEMPOTENCY_CONFLICT','STOCK_OVERFLOW','SEPARATION_OF_DUTIES','SALE_NOT_COMPLETED','RETURN_ALREADY_PENDING','RETURN_EXCEEDS_SOLD','RETURN_ALREADY_REVIEWED','REFUND_ALREADY_REQUESTED','REFUND_ALREADY_REVIEWED','REFUND_ENTITLEMENT_CHANGED','RETURN_NOT_ACCEPTED','REFUND_NOT_DUE','POLICY_NOT_PERIODIC','REVIEW_NOT_DUE'].includes(code))return 409;
   return 422;
 };
 const respond=operation=>async(req,res,next)=>{
@@ -24,6 +25,19 @@ export function storeRouter(){
   });
   router.get('/reorder-alerts',requireRole('ADM','STO','MGT'),async(_req,res,next)=>{
     try{res.json({data:await listItems(getPool(),{reorderOnly:true})});}catch(err){next(err);}
+  });
+  router.get('/inventory-planning',requireRole('ADM','STO','FIN','MGT'),async(_req,res,next)=>{
+    try{res.json({data:await listInventoryPlanning(getPool())});}catch(err){next(err);}
+  });
+  router.put('/items/:id/inventory-policy',requireRole('ADM','MGT'),...protect,async(req,res,next)=>{
+    try{res.status(200).json({data:await saveInventoryPolicy(getPool(),{
+      actorId:req.staff.user_id,itemId:req.params.id,body:req.body
+    })});}catch(err){next(err);}
+  });
+  router.post('/items/:id/inventory-policy/review',requireRole('ADM','STO','MGT'),...protect,async(req,res,next)=>{
+    try{res.status(200).json({data:await recordPeriodicInventoryReview(getPool(),{
+      actorId:req.staff.user_id,itemId:req.params.id
+    })});}catch(err){next(err);}
   });
   router.get('/stock-movements',requireRole('ADM','STO','MGT','FIN'),async(_req,res,next)=>{
     try{
