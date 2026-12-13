@@ -32,6 +32,11 @@ test('validates periodic review target and interval',()=>{
   assert.equal(result.targetStockLevel,120);
   assert.equal(result.reviewIntervalDays,7);
   assert.equal(result.annualDemandUnits,null);
+  assert.throws(()=>validateInventoryPolicy({
+    policyType:'periodic',averageDailyUsage:1,maximumDailyUsage:2,
+    averageLeadTimeDays:2,maximumLeadTimeDays:3,targetStockLevel:120,reviewIntervalDays:7,
+    annualDemandUnits:365,orderingCostKsh:'100.00',annualHoldingCostPerUnitKsh:'20.00'
+  }),{code:'INVALID_POLICY'});
 });
 
 test('rejects inconsistent demand and lead-time assumptions',()=>{

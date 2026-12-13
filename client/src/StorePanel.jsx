@@ -157,13 +157,15 @@ export default function StorePanel({staff}){
             <label>Review interval (days)<input required type="number" min="1" max="365" step="1" value={reviewIntervalDays} onChange={e=>setReviewIntervalDays(e.target.value)} /></label>
           </>}
         </div>
-        <h4>Economic Order Quantity inputs (optional)</h4>
-        <p className="helper">EOQ = √(2DS/H), where D is annual demand, S is ordering cost per order and H is annual holding cost per unit. Enter all three values or leave all three blank.</p>
-        <div className="store-fields">
-          <label>Annual demand (units)<input type="number" min="1" max="1000000000" step="1" value={annualDemandUnits} onChange={e=>setAnnualDemandUnits(e.target.value)} placeholder="e.g. 5000" /></label>
-          <label>Ordering cost per order, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={orderingCostKsh} onChange={e=>setOrderingCostKsh(e.target.value)} placeholder="e.g. 10.00" /></label>
-          <label>Annual holding cost per unit, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={annualHoldingCostPerUnitKsh} onChange={e=>setAnnualHoldingCostPerUnitKsh(e.target.value)} placeholder="e.g. 5.00" /></label>
-        </div>
+        {policyType==='continuous'&&<>
+          <h4>Economic Order Quantity inputs (optional)</h4>
+          <p className="helper">EOQ = √(2DS/H), where D is annual demand, S is ordering cost per order and H is annual holding cost per unit. Enter all three values or leave all three blank.</p>
+          <div className="store-fields">
+            <label>Annual demand (units)<input type="number" min="1" max="1000000000" step="1" value={annualDemandUnits} onChange={e=>setAnnualDemandUnits(e.target.value)} placeholder="e.g. 5000" /></label>
+            <label>Ordering cost per order, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={orderingCostKsh} onChange={e=>setOrderingCostKsh(e.target.value)} placeholder="e.g. 10.00" /></label>
+            <label>Annual holding cost per unit, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={annualHoldingCostPerUnitKsh} onChange={e=>setAnnualHoldingCostPerUnitKsh(e.target.value)} placeholder="e.g. 5.00" /></label>
+          </div>
+        </>}
         <button type="submit" disabled={busy||!policyItem}>Save inventory policy</button>
       </form>}
       <h4>Live replenishment recommendations</h4>

@@ -66,6 +66,9 @@ export function validateInventoryPolicy(body){
 
   const eoqFields=[body.annualDemandUnits,body.orderingCostKsh,body.annualHoldingCostPerUnitKsh];
   const eoqProvided=eoqFields.map(value=>value!==undefined&&value!==null&&value!=='');
+  if(policyType==='periodic'&&eoqProvided.some(Boolean)){
+    throw fail('INVALID_POLICY','EOQ inputs are configured with continuous review policies only.');
+  }
   if(eoqProvided.some(Boolean)&&!eoqProvided.every(Boolean)){
     throw fail('INVALID_POLICY','EOQ requires annual demand, ordering cost and annual holding cost per unit together.');
   }
