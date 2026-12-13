@@ -130,7 +130,7 @@ export default function StorePanel({staff}){
           body.targetStockLevel=Number(targetStockLevel);body.reviewIntervalDays=Number(reviewIntervalDays);
         }
         const eoqValues=[annualDemandUnits,orderingCostKsh,annualHoldingCostPerUnitKsh];
-        if(eoqValues.some(value=>value!=='')){
+        if(policyType==='continuous'&&eoqValues.some(value=>value!=='')){
           body.annualDemandUnits=annualDemandUnits===''?null:Number(annualDemandUnits);
           body.orderingCostKsh=orderingCostKsh||null;
           body.annualHoldingCostPerUnitKsh=annualHoldingCostPerUnitKsh||null;
