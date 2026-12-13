@@ -39,7 +39,7 @@ function validateUsageAndLeadTime({
 }
 
 /**
- * Uses the Operations Research buffer-stock formula:
+ * Uses the inventory buffer-stock formula:
  * (maximum usage × maximum lead time) -
  * (average usage × average lead time).
  *
