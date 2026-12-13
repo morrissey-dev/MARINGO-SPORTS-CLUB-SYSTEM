@@ -15,7 +15,7 @@ test('stock receipts roll back if a required inventory row is missing',async()=>
     if(sql.includes('FROM idempotency_requests'))return q([{payload_hash:'placeholder',response_status:null}]);
     return q([]);
   });
-  await assert.rejects(receiveStock(pool,{actorId:'1',body:{itemId:'2',quantity:4,sourceReference:'SUPPLIER-22'},key}),/request key was used|response/i);
+  await assert.rejects(receiveStock(pool,{actorId:'1',body:{itemId:'2',quantity:4,unitCost:'10.00',sourceReference:'SUPPLIER-22'},key}),/request key was used|response/i);
   assert.ok(pool.statements.some(s=>s.sql==='ROLLBACK'));
 });
 test('competing sale stock cannot go negative; SQL locks inventory rows',async()=>{
@@ -85,7 +85,7 @@ test('receipt posts matching stock movement and inventory adjustment within one 
   assert.equal(result.totalCost,'62.50');
   assert.ok(pool.statements.some(x=>x.sql.includes('UPDATE store_inventory')&&x.params[1]===5));
   assert.ok(pool.statements.some(x=>x.sql.includes('INSERT INTO stock_receipts')&&x.params[2]==='12.50'&&x.params[3]==='62.50'));
-  assert.ok(pool.statements.some(x=>x.sql.includes("'receipt'")&&x.params[1]===5&&x.params[4]==='12.50'&&x.params[5]==='62.50'));
+  assert.ok(pool.statements.some(x=>x.sql.includes("'receipt'")&&x.params[1]===5&&x.params[3]==='12.50'&&x.params[4]==='62.50'));
   assert.ok(pool.statements.some(x=>x.sql==='COMMIT'));
 });
 test('two line sale retains original prices and correct discount snapshot',async()=>{
