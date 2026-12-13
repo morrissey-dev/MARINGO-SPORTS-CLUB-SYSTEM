@@ -4,13 +4,13 @@
 
 ## Scope
 
-Part 17 establishes reusable deterministic calculations from the Operations Research material. It does not change the existing store ledger, equipment workflows, inventory quantities or financial records.
+Part 17 establishes reusable deterministic inventory-planning calculations. It does not change the existing store ledger, equipment workflows, inventory quantities or financial records.
 
 ## Calculations
 
 ### Buffer / safety stock
 
-Uses the supplied class formula:
+Uses the maximum-demand safety-stock formula:
 
 `(maximum daily usage × maximum lead time) − (average daily usage × average lead time)`
 
@@ -34,7 +34,7 @@ The module returns the calculated EOQ to two decimal places and a whole-unit ord
 
 ### Periodic review
 
-Supports the replenishment-to-target concept from the notes:
+Supports replenishment to a configured target level:
 
 `order quantity = max(0, target stock level − inventory position)`
 
@@ -68,6 +68,6 @@ Run:
 npm test --workspace server
 ```
 
-The focused tests cover both buffer-stock examples in the notes, reorder level, EOQ, periodic review, ABC sorting/classification, boundary handling, invalid assumptions and zero-consumption catalogues.
+The focused tests cover both numerical buffer-stock examples, reorder level, EOQ, periodic review, ABC sorting/classification, boundary handling, invalid assumptions and zero-consumption catalogues.
 
 **Implementation principle:** This module makes calculations available to later services without changing existing stock balances or claiming a product should be reordered before the necessary operational inputs are configured.
