@@ -216,6 +216,59 @@ try {
   const receipt=await call(base,'POST','/store/stock-receipts',{cookie,csrf:staff.csrfToken,
     idempotencyKey:key(),body:{itemId:item.id,quantity:1,sourceReference:'TEST-STOCK-0001'}});
   expectStatus(receipt,201,'stock receiving');
+
+  const continuousPolicyResponse=await call(base,'PUT',`/store/items/${item.id}/inventory-policy`,{
+    cookie,csrf:staff.csrfToken,body:{
+      policyType:'continuous',averageDailyUsage:1,maximumDailyUsage:2,
+      averageLeadTimeDays:2,maximumLeadTimeDays:3,
+      annualDemandUnits:365,orderingCostKsh:'100.00',annualHoldingCostPerUnitKsh:'20.00'
+    }
+  });
+  const continuousPolicy=expectStatus(continuousPolicyResponse,200,'save continuous inventory policy');
+  assert.equal(continuousPolicy.calculations.safetyStock,4);
+  assert.equal(continuousPolicy.calculations.reorderLevel,6);
+  assert.equal(continuousPolicy.calculations.recommendedOrderQuantity,61);
+  const planningList=expectStatus(await call(base,'GET','/store/inventory-planning',{cookie}),200,'inventory planning list');
+  assert.equal(planningList.find(x=>x.id===item.id).calculations.reorderTriggered,true);
+
+  const clerkLogin=await call(base,'POST','/auth/login',{body:{email:'clerk@example.invalid',password}});
+  const clerk=expectStatus(clerkLogin,200,'store clerk login');
+  const clerkCookie=clerkLogin.cookie.split(';')[0];
+  const clerkRead=expectStatus(await call(base,'GET','/store/inventory-planning',{cookie:clerkCookie}),200,'store clerk planning read');
+  assert.ok(clerkRead.some(x=>x.id===item.id));
+  const deniedPolicyWrite=await call(base,'PUT',`/store/items/${item.id}/inventory-policy`,{
+    cookie:clerkCookie,csrf:clerk.csrfToken,body:{
+      policyType:'continuous',averageDailyUsage:1,maximumDailyUsage:2,
+      averageLeadTimeDays:2,maximumLeadTimeDays:3
+    }
+  });
+  expectStatus(deniedPolicyWrite,403,'store clerk cannot change management policy');
+
+  const periodicPolicyResponse=await call(base,'PUT',`/store/items/${item.id}/inventory-policy`,{
+    cookie,csrf:staff.csrfToken,body:{
+      policyType:'periodic',averageDailyUsage:1,maximumDailyUsage:2,
+      averageLeadTimeDays:2,maximumLeadTimeDays:3,targetStockLevel:10,reviewIntervalDays:7
+    }
+  });
+  const periodicPolicy=expectStatus(periodicPolicyResponse,200,'save periodic inventory policy');
+  assert.equal(periodicPolicy.calculations.reviewDue,false);
+  const earlyReview=await call(base,'POST',`/store/items/${item.id}/inventory-policy/review`,{
+    cookie:clerkCookie,csrf:clerk.csrfToken,body:{}
+  });
+  expectStatus(earlyReview,409,'reject a review before its interval elapses');
+  await scopedPool.query(`UPDATE store_inventory_policies SET last_reviewed_at=now()-interval '8 days' WHERE item_id=$1`,[item.id]);
+  const dueList=expectStatus(await call(base,'GET','/store/inventory-planning',{cookie}),200,'due periodic review');
+  const dueItem=dueList.find(x=>x.id===item.id);
+  assert.equal(dueItem.calculations.reviewDue,true);
+  assert.equal(dueItem.calculations.replenishmentQuantity,9);
+  const reviewResponse=await call(base,'POST',`/store/items/${item.id}/inventory-policy/review`,{
+    cookie:clerkCookie,csrf:clerk.csrfToken,body:{}
+  });
+  const recordedReview=expectStatus(reviewResponse,200,'record periodic inventory review');
+  assert.equal(recordedReview.calculations.reviewDue,false);
+  assert.equal(recordedReview.calculations.replenishmentQuantity,9);
+  passed('continuous reorder point, EOQ batch, periodic review interval, target replenishment and role restrictions');
+
   const makeSale=async()=>{
     const r=await call(base,'POST','/sales',{cookie,csrf:staff.csrfToken,idempotencyKey:key(),
       body:{buyerMemberNumber:member.membershipNumber,lines:[{itemId:item.id,quantity:1}]}});
