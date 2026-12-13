@@ -28,10 +28,12 @@ export function storeRouter(){
   router.get('/stock-movements',requireRole('ADM','STO','MGT','FIN'),async(_req,res,next)=>{
     try{
       const r=await getPool().query(`SELECT m.id,m.item_id,i.sku,m.quantity_delta,m.movement_type,m.created_at,
-        m.stock_receipt_id,m.sale_id,m.return_id FROM store_stock_movements m JOIN store_items i ON i.id=m.item_id
+        m.stock_receipt_id,m.sale_id,m.return_id,m.unit_cost,m.total_cost
+        FROM store_stock_movements m JOIN store_items i ON i.id=m.item_id
         ORDER BY m.id DESC LIMIT 80`);
       res.json({data:r.rows.map(x=>({id:String(x.id),itemId:String(x.item_id),sku:x.sku,
         delta:Number(x.quantity_delta),type:x.movement_type,createdAt:x.created_at,
+        unitCost:x.unit_cost,totalCost:x.total_cost,
         receiptId:x.stock_receipt_id?String(x.stock_receipt_id):null,saleId:x.sale_id?String(x.sale_id):null,returnId:x.return_id?String(x.return_id):null}))});
     }catch(err){next(err);}
   });

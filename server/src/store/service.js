@@ -81,14 +81,14 @@ export async function receiveStock(pool,{actorId,body,key}){
     if(!balance.rowCount)throw fail('INVENTORY_NOT_FOUND','Inventory row is missing.');
     const current=Number(balance.rows[0].available_qty);
     if(!Number.isSafeInteger(current+input.quantity) || current+input.quantity>2147483647)throw fail('STOCK_OVERFLOW','Stock quantity would overflow.');
-    const receipt=await db.query(`INSERT INTO stock_receipts(item_id,quantity,source_reference,received_by_user_id,actor_key_hash)
-      VALUES($1,$2,$3,$4,$5) RETURNING id`,[input.itemId,input.quantity,input.sourceReference,actorId,sha(`${actorId}:${key}`)]);
+    const receipt=await db.query(`INSERT INTO stock_receipts(item_id,quantity,unit_cost,total_cost,source_reference,received_by_user_id,actor_key_hash)
+      VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,[input.itemId,input.quantity,input.unitCost,input.totalCost,input.sourceReference,actorId,sha(`${actorId}:${key}`)]);
     const id=String(receipt.rows[0].id);
     await db.query('UPDATE store_inventory SET available_qty=available_qty+$2,updated_at=now() WHERE item_id=$1',[input.itemId,input.quantity]);
-    await db.query(`INSERT INTO store_stock_movements(item_id,quantity_delta,movement_type,stock_receipt_id,created_by_user_id)
-      VALUES($1,$2,'receipt',$3,$4)`,[input.itemId,input.quantity,id,actorId]);
-    await audit(db,actorId,'store.stock.receive','stock_receipt',id,{itemId:input.itemId,quantity:input.quantity});
-    return {id,itemId:input.itemId,quantity:input.quantity,availableQty:current+input.quantity};
+    await db.query(`INSERT INTO store_stock_movements(item_id,quantity_delta,movement_type,stock_receipt_id,unit_cost,total_cost,created_by_user_id)
+      VALUES($1,$2,'receipt',$3,$4,$5,$6)`,[input.itemId,input.quantity,id,input.unitCost,input.totalCost,actorId]);
+    await audit(db,actorId,'store.stock.receive','stock_receipt',id,{itemId:input.itemId,quantity:input.quantity,unitCost:input.unitCost,totalCost:input.totalCost});
+    return {id,itemId:input.itemId,quantity:input.quantity,unitCost:input.unitCost,totalCost:input.totalCost,availableQty:current+input.quantity};
   }));
 }
 export async function createSale(pool,{actorId,body,key}){

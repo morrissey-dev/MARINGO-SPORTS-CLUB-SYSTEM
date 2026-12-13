@@ -70,8 +70,8 @@ import { createHash } from 'node:crypto';
 import { stableJson } from '../src/members/registration.js';
 function payloadHash(value){return createHash('sha256').update(stableJson(value)).digest('hex');}
 test('receipt posts matching stock movement and inventory adjustment within one transaction',async()=>{
-  const body={itemId:'2',quantity:5,sourceReference:'delivery-25'};
-  const canonical={itemId:'2',quantity:5,sourceReference:'DELIVERY-25'};
+  const body={itemId:'2',quantity:5,unitCost:'12.50',sourceReference:'delivery-25'};
+  const canonical={itemId:'2',quantity:5,unitCost:'12.50',totalCost:'62.50',sourceReference:'DELIVERY-25'};
   const pool=fakePool(sql=>{
     if(sql.includes('FROM idempotency_requests'))return q([{payload_hash:payloadHash(canonical),response_status:null}]);
     if(sql.includes('FROM store_items i'))return q([{id:'2',active:true}]);
@@ -81,8 +81,11 @@ test('receipt posts matching stock movement and inventory adjustment within one 
   });
   const result=await receiveStock(pool,{actorId:'7',body,key});
   assert.equal(result.availableQty,25);
+  assert.equal(result.unitCost,'12.50');
+  assert.equal(result.totalCost,'62.50');
   assert.ok(pool.statements.some(x=>x.sql.includes('UPDATE store_inventory')&&x.params[1]===5));
-  assert.ok(pool.statements.some(x=>x.sql.includes("'receipt'")&&x.params[1]===5));
+  assert.ok(pool.statements.some(x=>x.sql.includes('INSERT INTO stock_receipts')&&x.params[2]==='12.50'&&x.params[3]==='62.50'));
+  assert.ok(pool.statements.some(x=>x.sql.includes("'receipt'")&&x.params[1]===5&&x.params[4]==='12.50'&&x.params[5]==='62.50'));
   assert.ok(pool.statements.some(x=>x.sql==='COMMIT'));
 });
 test('two line sale retains original prices and correct discount snapshot',async()=>{
