@@ -8,7 +8,7 @@ import {
   classifyInventoryABC
 } from '../src/inventory/planning-policy.js';
 
-test('buffer stock matches the first Operations Research example', () => {
+test('buffer stock matches the maximum-demand calculation example', () => {
   const result = calculateBufferStock({
     maximumDailyUsage: 200,
     averageDailyUsage: 180,
@@ -64,7 +64,7 @@ test('reorder level rounds a fractional unit recommendation up', () => {
   }).recommendedReorderLevel, 9);
 });
 
-test('EOQ matches the class example and recommends a whole-unit order', () => {
+test('EOQ matches the numerical example and recommends a whole-unit order', () => {
   assert.deepEqual(calculateEconomicOrderQuantity({
     annualDemand: 5000,
     orderingCost: 10,
