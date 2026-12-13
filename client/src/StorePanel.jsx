@@ -15,7 +15,7 @@ export default function StorePanel({staff}){
   const [items,setItems]=useState([]),[sales,setSales]=useState([]),[movements,setMovements]=useState([]),[returns,setReturns]=useState([]);
   const [error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const [sku,setSku]=useState(''),[name,setName]=useState(''),[variant,setVariant]=useState(''),[price,setPrice]=useState(''),[maximum,setMaximum]=useState(100);
-  const [stockItem,setStockItem]=useState(''),[receiptQty,setReceiptQty]=useState(1),[source,setSource]=useState('');
+  const [stockItem,setStockItem]=useState(''),[receiptQty,setReceiptQty]=useState(1),[receiptUnitCost,setReceiptUnitCost]=useState(''),[source,setSource]=useState('');
   const [buyerMemberNumber,setBuyerMemberNumber]=useState(''),[cart,setCart]=useState([]),[sale,setSale]=useState(null),[method,setMethod]=useState('cash'),[reference,setReference]=useState('');
   const [pendingKey,setPendingKey]=useState(null),[receiptKey,setReceiptKey]=useState(''),[draftKey,setDraftKey]=useState(''),[evidence,setEvidence]=useState({});
   const [editItem,setEditItem]=useState(''),[newPrice,setNewPrice]=useState(''),[newMax,setNewMax]=useState('');
@@ -84,7 +84,7 @@ export default function StorePanel({staff}){
         <label>SKU<input required value={sku} onChange={e=>setSku(e.target.value)} placeholder="SHOES-42-A" /></label>
         <label>Product name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Sports shoes" /></label>
         <label>Variant<input value={variant} onChange={e=>setVariant(e.target.value)} placeholder="Size 42, model A" /></label>
-        <label>Unit price, KSh<input required type="text" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" value={price} onChange={e=>setPrice(e.target.value)} placeholder="2000 or 2000.50" /></label>
+        <label>Unit price, KSh<input required type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={price} onChange={e=>setPrice(e.target.value)} placeholder="2000 or 2000.50" /></label>
         <label>Maximum stock benchmark<input required type="number" min="1" max="1000000" value={maximum} onChange={e=>setMaximum(e.target.value)} /></label>
       </div><button type="submit" disabled={busy}>Save product</button>
     </form>}
@@ -102,12 +102,14 @@ export default function StorePanel({staff}){
       </div><button disabled={busy} type="submit">Update product</button>
     </form>}
     {canSell&&<form className="store-section" onSubmit={e=>{e.preventDefault();const key=receiptKey||crypto.randomUUID();setReceiptKey(key);act(async()=>{
-      const result=await post('/store/stock-receipts',{itemId:stockItem,quantity:Number(receiptQty),sourceReference:source},key);
-      setSource('');setReceiptQty(1);setReceiptKey('');setMessage(`Receipt #${result.id} recorded. Available quantity: ${result.availableQty}.`);
+      const result=await post('/store/stock-receipts',{itemId:stockItem,quantity:Number(receiptQty),unitCost:receiptUnitCost,sourceReference:source},key);
+      setSource('');setReceiptQty(1);setReceiptUnitCost('');setReceiptKey('');setMessage(`Receipt #${result.id} recorded at ${fmt(result.unitCost)} per unit (total ${fmt(result.totalCost)}). Available quantity: ${result.availableQty}.`);
     });}}>
       <h3>Receive stock</h3>
+      <p className="helper">Enter the actual purchase cost per unit, not the catalogue selling price. Older receipts remain without a cost where it was never recorded.</p>
       <div className="store-fields"><label>Product<select required value={stockItem} onChange={e=>{setStockItem(e.target.value);setReceiptKey('');}}><option value="">Choose product</option>{items.filter(x=>x.active).map(x=><option key={x.id} value={x.id}>{x.sku} — {x.name}</option>)}</select></label>
         <label>Quantity<input type="number" required min="1" max="10000" value={receiptQty} onChange={e=>{setReceiptQty(e.target.value);setReceiptKey('');}}/></label>
+        <label>Purchase unit cost, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" required value={receiptUnitCost} onChange={e=>{setReceiptUnitCost(e.target.value);setReceiptKey('');}} placeholder="1250 or 1250.50" /></label>
         <label>Supplier / delivery reference<input required value={source} onChange={e=>{setSource(e.target.value);setReceiptKey('');}} placeholder="DELIVERY-2026-01" /></label></div>
       <button type="submit" disabled={busy}>Record stock receipt</button>
     </form>}
@@ -203,8 +205,8 @@ export default function StorePanel({staff}){
       </form>}
     </div>
     {canReview&&<RefundsPanel staff={staff} returns={returns} onChanged={refresh}/> }
-    <div className="store-section"><h3>Recent stock movements</h3><div className="table-scroll"><table><thead><tr><th>Item SKU</th><th>Movement</th><th>Quantity</th><th>Source</th></tr></thead><tbody>
-      {movements.slice(0,20).map(m=><tr key={m.id}><td>{m.sku}</td><td>{m.type}</td><td>{m.delta>0?'+':''}{m.delta}</td><td>{m.returnId?`Return ${m.returnId}`:m.receiptId?`Receipt ${m.receiptId}`:`Sale ${m.saleId}`}</td></tr>)}
+    <div className="store-section"><h3>Recent stock movements</h3><div className="table-scroll"><table><thead><tr><th>Item SKU</th><th>Movement</th><th>Quantity</th><th>Unit cost</th><th>Total cost</th><th>Source</th></tr></thead><tbody>
+      {movements.slice(0,20).map(m=><tr key={m.id}><td>{m.sku}</td><td>{m.type}</td><td>{m.delta>0?'+':''}{m.delta}</td><td>{m.unitCost?fmt(m.unitCost):'—'}</td><td>{m.totalCost?fmt(m.totalCost):'—'}</td><td>{m.returnId?`Return ${m.returnId}`:m.receiptId?`Receipt ${m.receiptId}`:`Sale ${m.saleId}`}</td></tr>)}
     </tbody></table></div></div>
     <p className="helper">Merchandise returns require inspection and authorization. Refunds are recorded separately from return inspection and stock adjustments. A refund only reduces recorded cashflow after independent verification of payment evidence.</p>
   </section>;

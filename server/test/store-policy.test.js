@@ -34,9 +34,13 @@ test('requires safe distinct sale lines and integer quantities',()=>{
   assert.throws(()=>validateSale({lines:[]}),{code:'INVALID_SALE'});
   assert.deepEqual(validateSale({lines:[{itemId:'9',quantity:2}]}),[{itemId:'9',qty:2}]);
 });
-test('validates receipts, rejects fractional stock',()=>{
-  assert.equal(validateReceipt({itemId:'5',quantity:10,sourceReference:'REC-2026'}).quantity,10);
-  assert.throws(()=>validateReceipt({itemId:'5',quantity:1.5,sourceReference:'REC-2026'}),{code:'INVALID_QUANTITY'});
+test('validates costed receipts and rejects fractional stock or invalid costs',()=>{
+  const receipt=validateReceipt({itemId:'5',quantity:10,unitCost:'12.5',sourceReference:'REC-2026'});
+  assert.deepEqual(receipt,{itemId:'5',quantity:10,unitCost:'12.50',totalCost:'125.00',sourceReference:'REC-2026'});
+  assert.throws(()=>validateReceipt({itemId:'5',quantity:1.5,unitCost:'12.50',sourceReference:'REC-2026'}),{code:'INVALID_QUANTITY'});
+  assert.throws(()=>validateReceipt({itemId:'5',quantity:10,sourceReference:'REC-2026'}),{code:'INVALID_AMOUNT'});
+  assert.throws(()=>validateReceipt({itemId:'5',quantity:10,unitCost:'0',sourceReference:'REC-2026'}),{code:'INVALID_AMOUNT'});
+  assert.throws(()=>validateReceipt({itemId:'5',quantity:10000,unitCost:'9999999999.99',sourceReference:'REC-2026'}),{code:'INVALID_AMOUNT'});
 });
 test('requires evidence before mobile verification, rejects cash references',()=>{
   assert.equal(validateTender({method:'mobile_money',reference:'mmo123456'}).reference,'MMO123456');

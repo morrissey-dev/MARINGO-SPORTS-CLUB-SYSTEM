@@ -22,10 +22,15 @@ export function validateItem(body){
   return {sku,name,variant,unitPrice,maxStockLevel};
 }
 export function validateReceipt(body){
-  const itemId=positiveId(body?.itemId,'item'); const count=quantity(body?.quantity);
+  if(!body || typeof body!=='object' || Array.isArray(body))throw bad('INVALID_RECEIPT','Stock receipt details required.');
+  const itemId=positiveId(body.itemId,'item'); const count=quantity(body.quantity);
+  const unitCost=productPrice(body.unitCost);
+  const totalCents=BigInt(moneyToCents(unitCost))*BigInt(count);
+  if(totalCents>99999999999999n)throw bad('INVALID_AMOUNT','Total stock receipt cost exceeds the supported KSh limit.');
+  const totalCost=centsToMoney(Number(totalCents));
   const sourceReference=typeof body.sourceReference==='string'?body.sourceReference.trim().toUpperCase():'';
   if(sourceReference.length<3||sourceReference.length>80)throw bad('INVALID_REFERENCE','Enter a stock receipt reference (3–80 characters).');
-  return {itemId,quantity:count,sourceReference};
+  return {itemId,quantity:count,unitCost,totalCost,sourceReference};
 }
 export function validateSale(body){
   if(!Array.isArray(body?.lines)||!body.lines.length||body.lines.length>30)throw bad('INVALID_SALE','Provide 1–30 distinct sale items.');

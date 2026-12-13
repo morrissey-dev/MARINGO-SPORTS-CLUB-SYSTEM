@@ -214,8 +214,10 @@ try {
     body:{sku:'TESTSTICK01',name:'Demo Hockey Stick',unitPrice:'2500.00',maxStockLevel:10}});
   const item=expectStatus(itemResult,201,'create store item');
   const receipt=await call(base,'POST','/store/stock-receipts',{cookie,csrf:staff.csrfToken,
-    idempotencyKey:key(),body:{itemId:item.id,quantity:1,sourceReference:'TEST-STOCK-0001'}});
-  expectStatus(receipt,201,'stock receiving');
+    idempotencyKey:key(),body:{itemId:item.id,quantity:1,unitCost:'1250.00',sourceReference:'TEST-STOCK-0001'}});
+  const received=expectStatus(receipt,201,'costed stock receiving');
+  assert.equal(received.unitCost,'1250.00');
+  assert.equal(received.totalCost,'1250.00');
   const makeSale=async()=>{
     const r=await call(base,'POST','/sales',{cookie,csrf:staff.csrfToken,idempotencyKey:key(),
       body:{buyerMemberNumber:member.membershipNumber,lines:[{itemId:item.id,quantity:1}]}});
