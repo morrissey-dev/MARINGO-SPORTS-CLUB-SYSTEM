@@ -224,9 +224,18 @@ export async function saveInventoryPolicy(pool,{actorId,itemId:rawId,body}){
     RETURNING item_id`,[id,policy.policyType,policy.averageDailyUsage,policy.maximumDailyUsage,
       policy.averageLeadTimeDays,policy.maximumLeadTimeDays,policy.targetStockLevel,policy.reviewIntervalDays,
       policy.annualDemandUnits,policy.orderingCostKsh,policy.annualHoldingCostPerUnitKsh,actorId]);
-    await audit(db,actorId,'inventory.policy.save',id,{policyType:policy.policyType,
-      averageDailyUsage:policy.averageDailyUsage,maximumDailyUsage:policy.maximumDailyUsage,
-      averageLeadTimeDays:policy.averageLeadTimeDays,maximumLeadTimeDays:policy.maximumLeadTimeDays});
+    await audit(db,actorId,'inventory.policy.save',id,{
+      policyType:policy.policyType,
+      averageDailyUsage:policy.averageDailyUsage,
+      maximumDailyUsage:policy.maximumDailyUsage,
+      averageLeadTimeDays:policy.averageLeadTimeDays,
+      maximumLeadTimeDays:policy.maximumLeadTimeDays,
+      targetStockLevel:policy.targetStockLevel,
+      reviewIntervalDays:policy.reviewIntervalDays,
+      annualDemandUnits:policy.annualDemandUnits,
+      orderingCostKsh:policy.orderingCostKsh,
+      annualHoldingCostPerUnitKsh:policy.annualHoldingCostPerUnitKsh
+    });
   });
   return getInventoryPlanningItem(pool,id);
 }
