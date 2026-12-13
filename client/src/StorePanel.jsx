@@ -148,10 +148,10 @@ export default function StorePanel({staff}){
           <label>Review method<select value={policyType} onChange={e=>setPolicyType(e.target.value)}>
             <option value="continuous">Continuous review</option><option value="periodic">Periodic review</option>
           </select></label>
-          <label>Average daily usage (units/day)<input required type="number" min="0" max="1000000" step="0.0001" value={averageDailyUsage} onChange={e=>setAverageDailyUsage(e.target.value)} placeholder="e.g. 12" /></label>
-          <label>Maximum daily usage (units/day)<input required type="number" min="0" max="1000000" step="0.0001" value={maximumDailyUsage} onChange={e=>setMaximumDailyUsage(e.target.value)} placeholder="e.g. 20" /></label>
-          <label>Average supplier lead time (days)<input required type="number" min="0.01" max="3650" step="0.01" value={averageLeadTimeDays} onChange={e=>setAverageLeadTimeDays(e.target.value)} placeholder="e.g. 5" /></label>
-          <label>Maximum supplier lead time (days)<input required type="number" min="0.01" max="3650" step="0.01" value={maximumLeadTimeDays} onChange={e=>setMaximumLeadTimeDays(e.target.value)} placeholder="e.g. 6" /></label>
+          <label>Average daily usage (units/calendar day)<input required type="number" min="0" max="1000000" step="0.0001" value={averageDailyUsage} onChange={e=>setAverageDailyUsage(e.target.value)} placeholder="e.g. 12" /></label>
+          <label>Maximum daily usage (units/calendar day)<input required type="number" min="0" max="1000000" step="0.0001" value={maximumDailyUsage} onChange={e=>setMaximumDailyUsage(e.target.value)} placeholder="e.g. 20" /></label>
+          <label>Average supplier lead time (calendar days)<input required type="number" min="0.01" max="3650" step="0.01" value={averageLeadTimeDays} onChange={e=>setAverageLeadTimeDays(e.target.value)} placeholder="e.g. 5" /></label>
+          <label>Maximum supplier lead time (calendar days)<input required type="number" min="0.01" max="3650" step="0.01" value={maximumLeadTimeDays} onChange={e=>setMaximumLeadTimeDays(e.target.value)} placeholder="e.g. 6" /></label>
           {policyType==='periodic'&&<>
             <label>Target stock level (units)<input required type="number" min="1" max="1000000" step="1" value={targetStockLevel} onChange={e=>setTargetStockLevel(e.target.value)} placeholder="e.g. 120" /></label>
             <label>Review interval (days)<input required type="number" min="1" max="365" step="1" value={reviewIntervalDays} onChange={e=>setReviewIntervalDays(e.target.value)} /></label>
@@ -161,9 +161,9 @@ export default function StorePanel({staff}){
           <h4>Economic Order Quantity inputs (optional)</h4>
           <p className="helper">EOQ = √(2DS/H), where D is annual demand, S is ordering cost per order and H is annual holding cost per unit. Enter all three values or leave all three blank.</p>
           <div className="store-fields">
-            <label>Annual demand (units)<input type="number" min="1" max="1000000000" step="1" value={annualDemandUnits} onChange={e=>setAnnualDemandUnits(e.target.value)} placeholder="e.g. 5000" /></label>
+            <label>Annual demand (units/year)<input type="number" min="1" max="1000000000" step="1" value={annualDemandUnits} onChange={e=>setAnnualDemandUnits(e.target.value)} placeholder="e.g. 5000" /></label>
             <label>Ordering cost per order, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={orderingCostKsh} onChange={e=>setOrderingCostKsh(e.target.value)} placeholder="e.g. 10.00" /></label>
-            <label>Annual holding cost per unit, KSh<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={annualHoldingCostPerUnitKsh} onChange={e=>setAnnualHoldingCostPerUnitKsh(e.target.value)} placeholder="e.g. 5.00" /></label>
+            <label>Annual holding cost per unit (KSh/unit/year)<input type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={annualHoldingCostPerUnitKsh} onChange={e=>setAnnualHoldingCostPerUnitKsh(e.target.value)} placeholder="e.g. 5.00" /></label>
           </div>
         </>}
         <button type="submit" disabled={busy||!policyItem}>Save inventory policy</button>
